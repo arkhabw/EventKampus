@@ -46,6 +46,7 @@ dependencies {
     implementation(libs.play.services.auth)
     implementation(libs.retrofit.core)
     implementation(libs.retrofit.gson)
+    implementation(libs.androidx.core.splashscreen)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

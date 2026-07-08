@@ -6,13 +6,14 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.example.eventkampus.R
 
 class SplashActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Kembalikan tema aplikasi normal sebelum memanggil super.onCreate untuk mengganti windowBackground splash screen
-        setTheme(R.style.Theme_Eventkampus)
+        // Panggil installSplashScreen sebelum super.onCreate untuk menangani splash screen Android 12+ secara native
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash)
 

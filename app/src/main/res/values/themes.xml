@@ -13,9 +13,9 @@
         <item name="cornerSize">12dp</item>
     </style>
 
-    <style name="Theme.Eventkampus.Splash" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:windowBackground">@color/white</item>
-        <item name="android:windowNoTitle">true</item>
-        <item name="android:windowFullscreen">true</item>
+    <style name="Theme.Eventkampus.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/white</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/logoeventkampus</item>
+        <item name="postSplashScreenTheme">@style/Theme.Eventkampus</item>
     </style>
 </resources>
