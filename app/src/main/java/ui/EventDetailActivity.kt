@@ -1,37 +1,230 @@
 package com.example.eventkampus.ui
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.CalendarContract
+import android.view.LayoutInflater
 import android.widget.*
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.example.eventkampus.R
 import com.example.eventkampus.data.EventRepository
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
+import model.Event
 
 class EventDetailActivity : AppCompatActivity() {
+
+    private lateinit var nama: TextView
+    private lateinit var tanggal: TextView
+    private lateinit var lokasi: TextView
+    private lateinit var deskripsi: TextView
+    private lateinit var kategori: TextView
+    private lateinit var penyelenggara: TextView
+    private lateinit var img: ImageView
+    private lateinit var btnDaftar: MaterialButton
+    private lateinit var btnBack: ImageButton
+    private lateinit var btnShare: ImageButton
+    private lateinit var btnCalendar: ImageButton
+
+    private var eventId: Int = -1
+    private var event: Event? = null
+
+    private val PREFS_NAME = "event_kampus_prefs"
+    private val KEY_NAMA = "user_nama"
+    private val KEY_NIM = "user_nim"
+    private val KEY_JURUSAN = "user_jurusan"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_event_detail)
 
-        val id = intent.getIntExtra("EVENT_ID", -1)
-        val event = EventRepository.getEventById(id)
+        eventId = intent.getIntExtra("EVENT_ID", -1)
+        event = EventRepository.getEventById(eventId)
 
-        val nama = findViewById<TextView>(R.id.detailNama)
-        val tanggal = findViewById<TextView>(R.id.detailTanggal)
-        val lokasi = findViewById<TextView>(R.id.detailLokasi)
-        val deskripsi = findViewById<TextView>(R.id.detailDeskripsi)
-        val img = findViewById<ImageView>(R.id.detailImage)
-        val btn = findViewById<Button>(R.id.btnDaftar)
+        initViews()
+        populateViews()
+        setupListeners()
+        updateRegistrationButtonState()
+    }
 
+    private fun initViews() {
+        nama = findViewById(R.id.detailNama)
+        tanggal = findViewById(R.id.detailTanggal)
+        lokasi = findViewById(R.id.detailLokasi)
+        deskripsi = findViewById(R.id.detailDeskripsi)
+        kategori = findViewById(R.id.detailKategori)
+        penyelenggara = findViewById(R.id.detailPenyelenggara)
+        img = findViewById(R.id.detailImage)
+        btnDaftar = findViewById(R.id.btnDaftar)
+        btnBack = findViewById(R.id.btnBack)
+        btnShare = findViewById(R.id.btnShare)
+        btnCalendar = findViewById(R.id.btnCalendar)
+    }
+
+    private fun populateViews() {
         event?.let {
             nama.text = it.namaEvent
             tanggal.text = it.tanggal
             lokasi.text = it.lokasi
             deskripsi.text = it.deskripsi
+            kategori.text = it.kategori
+            penyelenggara.text = "Penyelenggara: ${it.penyelenggara}"
             img.setImageResource(it.imageResId)
         }
+    }
 
-        btn.setOnClickListener {
-            Toast.makeText(this, "Berhasil daftar event!", Toast.LENGTH_SHORT).show()
+    private fun setupListeners() {
+        btnBack.setOnClickListener {
+            finish()
+        }
+
+        btnShare.setOnClickListener {
+            shareEvent()
+        }
+
+        btnCalendar.setOnClickListener {
+            addToCalendar()
+        }
+
+        btnDaftar.setOnClickListener {
+            handleRegistration()
+        }
+    }
+
+    private fun updateRegistrationButtonState() {
+        val isRegistered = EventRepository.isEventRegistered(this, eventId)
+        if (isRegistered) {
+            btnDaftar.text = "Batal Daftar"
+            btnDaftar.setBackgroundColor(resources.getColor(R.color.gray_600, theme))
+        } else {
+            btnDaftar.text = "Daftar Event"
+            btnDaftar.setBackgroundColor(resources.getColor(R.color.indigo_500, theme))
+        }
+    }
+
+    private fun handleRegistration() {
+        val isRegistered = EventRepository.isEventRegistered(this, eventId)
+        if (isRegistered) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Batal Daftar Event")
+                .setMessage("Apakah Anda yakin ingin membatalkan pendaftaran dari event ini?")
+                .setPositiveButton("Ya") { _, _ ->
+                    EventRepository.registerEvent(this, eventId, false)
+                    updateRegistrationButtonState()
+                    Toast.makeText(this, "Pendaftaran dibatalkan", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton("Tidak", null)
+                .show()
+        } else {
+            val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val userNama = prefs.getString(KEY_NAMA, "") ?: ""
+            val userNim = prefs.getString(KEY_NIM, "") ?: ""
+            val userJurusan = prefs.getString(KEY_JURUSAN, "") ?: ""
+
+            if (userNama.isEmpty() || userNim.isEmpty() || userJurusan.isEmpty()) {
+                showQuickProfileDialog()
+            } else {
+                showRegistrationConfirmationDialog(userNama, userNim, userJurusan)
+            }
+        }
+    }
+
+    private fun showQuickProfileDialog() {
+        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_quick_profile, null)
+        val editNama = dialogView.findViewById<TextInputEditText>(R.id.dialogEditNama)
+        val editNim = dialogView.findViewById<TextInputEditText>(R.id.dialogEditNim)
+        val editJurusan = dialogView.findViewById<TextInputEditText>(R.id.dialogEditJurusan)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Lengkapi Profil Anda")
+            .setMessage("Masukkan data diri Anda untuk mendaftar event ini.")
+            .setView(dialogView)
+            .setCancelable(false)
+            .setPositiveButton("Daftar") { dialog, _ ->
+                val namaVal = editNama.text.toString().trim()
+                val nimVal = editNim.text.toString().trim()
+                val jurusanVal = editJurusan.text.toString().trim()
+
+                if (namaVal.isEmpty() || nimVal.isEmpty() || jurusanVal.isEmpty()) {
+                    Toast.makeText(this, "Semua data harus diisi!", Toast.LENGTH_SHORT).show()
+                } else {
+                    val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    prefs.edit().apply {
+                        putString(KEY_NAMA, namaVal)
+                        putString(KEY_NIM, nimVal)
+                        putString(KEY_JURUSAN, jurusanVal)
+                        apply()
+                    }
+                    EventRepository.registerEvent(this, eventId, true)
+                    updateRegistrationButtonState()
+                    showSuccessDialog()
+                }
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun showRegistrationConfirmationDialog(nama: String, nim: String, jurusan: String) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Konfirmasi Pendaftaran")
+            .setMessage("Apakah Anda yakin ingin mendaftar dengan data berikut?\n\nNama: $nama\nNIM: $nim\nJurusan: $jurusan")
+            .setPositiveButton("Daftar Sekarang") { _, _ ->
+                EventRepository.registerEvent(this, eventId, true)
+                updateRegistrationButtonState()
+                showSuccessDialog()
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun showSuccessDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Pendaftaran Berhasil!")
+            .setMessage("Anda telah terdaftar pada event '${event?.namaEvent}'. Silakan cek tab 'Event Saya' untuk melihat status pendaftaran.")
+            .setPositiveButton("OK", null)
+            .show()
+    }
+
+    private fun shareEvent() {
+        event?.let {
+            val shareText = """
+                *${it.namaEvent}* (${it.kategori})
+                Penyelenggara: ${it.penyelenggara}
+                Tanggal: ${it.tanggal}
+                Lokasi: ${it.lokasi}
+                
+                Deskripsi:
+                ${it.deskripsi}
+                
+                Yuk ikutan daftarkan diri kamu melalui aplikasi Event Kampus!
+            """.trimIndent()
+
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, shareText)
+            }
+            startActivity(Intent.createChooser(intent, "Bagikan Info Event"))
+        }
+    }
+
+    private fun addToCalendar() {
+        event?.let {
+            val intent = Intent(Intent.ACTION_INSERT).apply {
+                data = CalendarContract.Events.CONTENT_URI
+                putExtra(CalendarContract.Events.TITLE, it.namaEvent)
+                putExtra(CalendarContract.Events.EVENT_LOCATION, it.lokasi)
+                putExtra(CalendarContract.Events.DESCRIPTION, it.deskripsi)
+                putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, true)
+            }
+            try {
+                startActivity(intent)
+            } catch (e: Exception) {
+                Toast.makeText(this, "Tidak dapat membuka aplikasi Kalender", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 }

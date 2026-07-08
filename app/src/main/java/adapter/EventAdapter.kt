@@ -4,36 +4,52 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.*
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
 import com.example.eventkampus.R
 import model.Event
 
 class EventAdapter(
     private val context: Context,
-    private val eventList: List<Event>
-) : BaseAdapter() {
+    private var eventList: List<Event>,
+    private val onItemClick: (Event) -> Unit
+) : RecyclerView.Adapter<EventAdapter.EventViewHolder>() {
 
-    override fun getCount(): Int = eventList.size
+    fun updateData(newList: List<Event>) {
+        eventList = newList
+        notifyDataSetChanged()
+    }
 
-    override fun getItem(position: Int): Any = eventList[position]
-
-    override fun getItemId(position: Int): Long = eventList[position].id.toLong()
-
-    override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): EventViewHolder {
         val view = LayoutInflater.from(context).inflate(R.layout.item_event, parent, false)
+        return EventViewHolder(view)
+    }
 
-        val img = view.findViewById<ImageView>(R.id.imgEvent)
-        val nama = view.findViewById<TextView>(R.id.txtNama)
-        val tanggal = view.findViewById<TextView>(R.id.txtTanggal)
-        val lokasi = view.findViewById<TextView>(R.id.txtLokasi)
-
+    override fun onBindViewHolder(holder: EventViewHolder, position: Int) {
         val event = eventList[position]
+        holder.bind(event)
+    }
 
-        img.setImageResource(event.imageResId)
-        nama.text = event.namaEvent
-        tanggal.text = event.tanggal
-        lokasi.text = event.lokasi
+    override fun getItemCount(): Int = eventList.size
 
-        return view
+    inner class EventViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        private val imgEvent = itemView.findViewById<ImageView>(R.id.imgEvent)
+        private val txtKategori = itemView.findViewById<TextView>(R.id.txtKategori)
+        private val txtNama = itemView.findViewById<TextView>(R.id.txtNama)
+        private val txtTanggal = itemView.findViewById<TextView>(R.id.txtTanggal)
+        private val txtLokasi = itemView.findViewById<TextView>(R.id.txtLokasi)
+
+        fun bind(event: Event) {
+            imgEvent.setImageResource(event.imageResId)
+            txtKategori.text = event.kategori
+            txtNama.text = event.namaEvent
+            txtTanggal.text = event.tanggal
+            txtLokasi.text = event.lokasi
+
+            itemView.setOnClickListener {
+                onItemClick(event)
+            }
+        }
     }
 }

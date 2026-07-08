@@ -1,12 +1,10 @@
 package com.example.eventkampus.ui
 
-import android.content.Intent
 import android.os.Bundle
-import android.widget.ListView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.Fragment
 import com.example.eventkampus.R
-import com.example.eventkampus.adapter.EventAdapter
-import com.example.eventkampus.data.EventRepository
+import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
 
@@ -14,19 +12,27 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        val listView = findViewById<ListView>(R.id.listView)
+        val bottomNavigation = findViewById<BottomNavigationView>(R.id.bottomNavigation)
 
-        val events = EventRepository.getEvents()
-        val adapter = EventAdapter(this, events)
-
-        listView.adapter = adapter
-
-        listView.setOnItemClickListener { _, _, position, _ ->
-            val selectedEvent = events[position]
-
-            val intent = Intent(this, EventDetailActivity::class.java)
-            intent.putExtra("EVENT_ID", selectedEvent.id)
-            startActivity(intent)
+        if (savedInstanceState == null) {
+            loadFragment(ExploreFragment())
         }
+
+        bottomNavigation.setOnItemSelectedListener { item ->
+            val fragment: Fragment = when (item.itemId) {
+                R.id.navigation_explore -> ExploreFragment()
+                R.id.navigation_my_events -> MyEventsFragment()
+                R.id.navigation_profile -> ProfileFragment()
+                else -> ExploreFragment()
+            }
+            loadFragment(fragment)
+            true
+        }
+    }
+
+    private fun loadFragment(fragment: Fragment) {
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.fragmentContainer, fragment)
+            .commit()
     }
 }

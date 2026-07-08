@@ -2,8 +2,14 @@
     <!-- Base application theme. -->
     <style name="Base.Theme.Eventkampus" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">@color/indigo_500</item>
+        <item name="colorSecondary">@color/colorAccent</item>
+        <item name="android:windowBackground">@color/gray_50</item>
     </style>
 
     <style name="Theme.Eventkampus" parent="Base.Theme.Eventkampus" />
+
+    <style name="RoundedImageView">
+        <item name="cornerSize">12dp</item>
+    </style>
 </resources>
