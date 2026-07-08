@@ -156,6 +156,18 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Logout Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLogout"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="16dp"
+            android:text="Keluar Akun"
+            android:textColor="#D32F2F"
+            style="@style/Widget.Material3.Button.TextButton"
+            app:cornerRadius="12dp"
+            android:textSize="14sp"/>
+
     </LinearLayout>
 
 </ScrollView>

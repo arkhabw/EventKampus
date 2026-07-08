@@ -5,16 +5,23 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.CalendarContract
+import android.util.Log
 import android.view.LayoutInflater
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.example.eventkampus.R
 import com.example.eventkampus.data.EventRepository
+import com.example.eventkampus.network.ApiClient
+import com.example.eventkampus.network.RegisterEventRequest
+import com.example.eventkampus.network.SimpleResponse
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import model.Event
+import retrofit2.Call
+import retrofit2.Callback
+import retrofit2.Response
 
 class EventDetailActivity : AppCompatActivity() {
 
@@ -108,6 +115,9 @@ class EventDetailActivity : AppCompatActivity() {
 
     private fun handleRegistration() {
         val isRegistered = EventRepository.isEventRegistered(this, eventId)
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val userId = prefs.getString("user_id", "mock_user_123") ?: "mock_user_123"
+
         if (isRegistered) {
             MaterialAlertDialogBuilder(this)
                 .setTitle("Batal Daftar Event")
@@ -115,25 +125,25 @@ class EventDetailActivity : AppCompatActivity() {
                 .setPositiveButton("Ya") { _, _ ->
                     EventRepository.registerEvent(this, eventId, false)
                     updateRegistrationButtonState()
+                    syncRegistrationWithServer(userId, eventId, false)
                     Toast.makeText(this, "Pendaftaran dibatalkan", Toast.LENGTH_SHORT).show()
                 }
                 .setNegativeButton("Tidak", null)
                 .show()
         } else {
-            val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val userNama = prefs.getString(KEY_NAMA, "") ?: ""
             val userNim = prefs.getString(KEY_NIM, "") ?: ""
             val userJurusan = prefs.getString(KEY_JURUSAN, "") ?: ""
 
             if (userNama.isEmpty() || userNim.isEmpty() || userJurusan.isEmpty()) {
-                showQuickProfileDialog()
+                showQuickProfileDialog(userId)
             } else {
-                showRegistrationConfirmationDialog(userNama, userNim, userJurusan)
+                showRegistrationConfirmationDialog(userId, userNama, userNim, userJurusan)
             }
         }
     }
 
-    private fun showQuickProfileDialog() {
+    private fun showQuickProfileDialog(userId: String) {
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_quick_profile, null)
         val editNama = dialogView.findViewById<TextInputEditText>(R.id.dialogEditNama)
         val editNim = dialogView.findViewById<TextInputEditText>(R.id.dialogEditNim)
@@ -161,6 +171,7 @@ class EventDetailActivity : AppCompatActivity() {
                     }
                     EventRepository.registerEvent(this, eventId, true)
                     updateRegistrationButtonState()
+                    syncRegistrationWithServer(userId, eventId, true)
                     showSuccessDialog()
                 }
             }
@@ -168,17 +179,35 @@ class EventDetailActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun showRegistrationConfirmationDialog(nama: String, nim: String, jurusan: String) {
+    private fun showRegistrationConfirmationDialog(userId: String, nama: String, nim: String, jurusan: String) {
         MaterialAlertDialogBuilder(this)
             .setTitle("Konfirmasi Pendaftaran")
             .setMessage("Apakah Anda yakin ingin mendaftar dengan data berikut?\n\nNama: $nama\nNIM: $nim\nJurusan: $jurusan")
             .setPositiveButton("Daftar Sekarang") { _, _ ->
                 EventRepository.registerEvent(this, eventId, true)
                 updateRegistrationButtonState()
+                syncRegistrationWithServer(userId, eventId, true)
                 showSuccessDialog()
             }
             .setNegativeButton("Batal", null)
             .show()
+    }
+
+    private fun syncRegistrationWithServer(userId: String, eventId: Int, register: Boolean) {
+        ApiClient.service.registerEvent(RegisterEventRequest(userId, eventId, register))
+            .enqueue(object : Callback<SimpleResponse> {
+                override fun onResponse(call: Call<SimpleResponse>, response: Response<SimpleResponse>) {
+                    if (response.isSuccessful) {
+                        Log.d("EventDetail", "Synced registration successfully with server: $register")
+                    } else {
+                        Log.e("EventDetail", "Failed to sync with server: ${response.message()}")
+                    }
+                }
+
+                override fun onFailure(call: Call<SimpleResponse>, t: Throwable) {
+                    Log.e("EventDetail", "Network error when syncing registration: ${t.message}")
+                }
+            })
     }
 
     private fun showSuccessDialog() {
@@ -217,7 +246,6 @@ class EventDetailActivity : AppCompatActivity() {
                 data = CalendarContract.Events.CONTENT_URI
                 putExtra(CalendarContract.Events.TITLE, it.namaEvent)
                 putExtra(CalendarContract.Events.EVENT_LOCATION, it.lokasi)
-                putExtra(CalendarContract.Events.DESCRIPTION, it.deskripsi)
                 putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, true)
             }
             try {

@@ -10,4 +10,10 @@
     <style name="RoundedImageView">
         <item name="cornerSize">12dp</item>
     </style>
+
+    <style name="Theme.Eventkampus.Splash" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/gray_900</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
 </resources>
