@@ -26,7 +26,7 @@ interface ApiService {
 
 object ApiClient {
     // 10.0.2.2 adalah IP loopback emulator Android untuk mengakses localhost komputer host (tempat Docker berjalan)
-    private const val BASE_URL = "http://10.0.2.2:5000/"
+    private const val BASE_URL = "http://10.0.2.2:5001/"
 
     val service: ApiService by lazy {
         Retrofit.Builder()
